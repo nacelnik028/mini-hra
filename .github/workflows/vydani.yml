@@ -1,0 +1,66 @@
+# Tenhle soubor je recept pro GitHub. Po každém pushi do větve main si GitHub půjčí
+# čistý počítač s Linuxem a provede na něm kroky níže, shora dolů.
+# Když krok selže, další se nespustí. Průběh uvidíš v repozitáři na záložce Actions.
+name: Sestavit a vydat hru
+
+# KDY se to spustí.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # přidá i ruční tlačítko „Run workflow“
+
+# CO recept smí: zapisovat do tohoto repozitáře, jinak by nemohl vytvořit vydání.
+permissions:
+  contents: write
+
+env:
+  GODOT: 4.7.2-stable
+  GODOT_SABLONY: 4.7.2.stable
+  GH_TOKEN: ${{ github.token }}   # dočasný klíč, GitHub ho vyrobí sám a po běhu zruší
+
+jobs:
+  hra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 1. Stáhnout kód hry
+        uses: actions/checkout@v7
+
+      - name: 2. Stáhnout Godot a šablonu pro Windows
+        run: |
+          cd "$RUNNER_TEMP"
+          ZDROJ="https://github.com/godotengine/godot/releases/download/$GODOT"
+          PROGRAM="Godot_v${GODOT}_linux.x86_64"
+          SABLONY="Godot_v${GODOT}_export_templates.tpz"
+          curl -fsSL --retry 3 --remote-name-all "$ZDROJ/$PROGRAM.zip" "$ZDROJ/$SABLONY" "$ZDROJ/SHA512-SUMS.txt"
+          grep -F -e "  $PROGRAM.zip" -e "  $SABLONY" SHA512-SUMS.txt | sha512sum --check --strict
+          unzip -q "$PROGRAM.zip"
+          sudo mv "$PROGRAM" /usr/local/bin/godot
+          KAM="$HOME/.local/share/godot/export_templates/$GODOT_SABLONY"
+          mkdir -p "$KAM"
+          unzip -q -j "$SABLONY" templates/version.txt templates/windows_release_x86_64.exe -d "$KAM"
+
+      - name: 3. Pustit testy
+        run: |
+          godot --headless --path . --import
+          godot --headless --path . --script test.gd
+
+      - name: 4. Sestavit hru
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows" build/MiniHra.exe
+          test -s build/MiniHra.exe
+
+      - name: 5. Vydat, když je číslo verze nové
+        run: |
+          VERZE=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot | tr -d '\r')
+          if gh release view "v$VERZE" > /dev/null 2>&1; then
+            echo "::notice::Verze $VERZE už vyšla. Chceš vydat novou? Zvyš číslo v project.godot."
+            exit 0
+          fi
+          OTISK=$(sha256sum build/MiniHra.exe | cut -d' ' -f1)
+          echo "{\"verze\": \"$VERZE\", \"sha256\": \"$OTISK\"}" > build/verze.json
+          cat build/verze.json
+          gh release create "v$VERZE" build/MiniHra.exe build/verze.json \
+            --target "$GITHUB_SHA" --title "Mini hra $VERZE" --generate-notes --latest
+          echo "::notice::Vyšla verze $VERZE. Hry u hráčů si ji při dalším spuštění stáhnou."
