@@ -3,7 +3,7 @@ extends Node2D
 
 # Tohle si klidně měň, ať na nové verzi něco vidíš:
 const POZADI := Color("402040")
-const BARVA_KOSE := Color("e0a040")
+const BARVA_KOSE := Color("40c060")
 const RYCHLOST := 220.0
 const SIRKA_KOSE := 120.0
 
