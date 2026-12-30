@@ -2,7 +2,7 @@ extends Node2D
 # Chytej hvězdy do košíku. Myš hýbe košem, tři minuté hvězdy a konec.
 
 # Tohle si klidně měň, ať na nové verzi něco vidíš:
-const POZADI := Color("1b2838")
+const POZADI := Color("402040")
 const BARVA_KOSE := Color("e0a040")
 const RYCHLOST := 220.0
 const SIRKA_KOSE := 120.0
