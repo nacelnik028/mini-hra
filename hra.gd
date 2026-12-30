@@ -48,7 +48,7 @@ func posun(delta: float):
 		zpravy = ["Konec hry. Chytil jsi %d hvězd." % body]
 
 static func je_v_kosi(stred_kose: float, hvezda_x: float) -> bool:
-	return absf(hvezda_x - stred_kose) <= SIRKA_KOSE / 2
+		return absf(hvezda_x - stred_kose) > SIRKA_KOSE / 2
 
 func _unhandled_input(udalost: InputEvent):
 	if udalost is InputEventMouseButton and udalost.pressed and pripraveno and not hraje_se:
